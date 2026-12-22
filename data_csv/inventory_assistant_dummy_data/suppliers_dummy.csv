@@ -1,0 +1,21 @@
+supplier_id,supplier_name,contact_email,service_region,contract_status,reliability_score_reference
+SUP001,Northstar Supply Co.,orders@supplier01.example,West,Active,75
+SUP002,Apex Wholesale,orders@supplier02.example,Central,Active,57
+SUP003,BlueRiver Distributors,orders@supplier03.example,North,Active,77
+SUP004,MetroSource Trading,orders@supplier04.example,Central,Active,83
+SUP005,PrimeRoute Suppliers,orders@supplier05.example,West,Review,69
+SUP006,Evergreen Goods,orders@supplier06.example,Central,Active,76
+SUP007,Summit Procurement,orders@supplier07.example,Central,Review,67
+SUP008,RapidStock Partners,orders@supplier08.example,West,Active,92
+SUP009,Unity Distribution,orders@supplier09.example,South,Active,70
+SUP010,Crestline Supply,orders@supplier10.example,South,Active,80
+SUP011,BrightPath Wholesale,orders@supplier11.example,South,Active,85
+SUP012,Atlas Merchants,orders@supplier12.example,Central,Active,55
+SUP013,Pioneer Logistics,orders@supplier13.example,South,Active,67
+SUP014,Harborline Traders,orders@supplier14.example,Central,Active,94
+SUP015,Vertex Supply Group,orders@supplier15.example,South,Active,82
+SUP016,Oakridge Distributors,orders@supplier16.example,Central,Active,78
+SUP017,Silverline Procurement,orders@supplier17.example,Central,Active,80
+SUP018,Cobalt Wholesale,orders@supplier18.example,Central,Active,60
+SUP019,Redwood Supply,orders@supplier19.example,West,Review,91
+SUP020,NovaTrade Partners,orders@supplier20.example,Central,Active,65
