@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from app.db.models import Store, Supplier, InventoryRecord, ImportBatch
+from app.db.models import Store, Supplier, InventoryRecord, ImportBatch, Product, InventoryBalance
 from app.db.session import engine
 
 
@@ -93,6 +93,23 @@ def load(delete_missing=False, data_dir="data_csv/inventory_assistant_dummy_data
             ))
         db.flush()
         incoming_ids = set(inventory["inventory_record_id"].astype(str))
+        latest_by_product = {}
+        latest_by_balance = {}
+        for row in inventory.to_dict("records"):
+            product_id = str(row["product_id"])
+            record_date = pd.to_datetime(row["date"]).date()
+            if product_id not in latest_by_product or record_date >= latest_by_product[product_id][0]:
+                latest_by_product[product_id] = (record_date, str(row["product_name"]), str(row["category"]))
+            key = (str(row["store_id"]), product_id)
+            if key not in latest_by_balance or record_date >= latest_by_balance[key][0]:
+                latest_by_balance[key] = (record_date, int(row["current_stock"]), int(row["reorder_point_units"]))
+        for product_id, (_, name, category) in latest_by_product.items():
+            if db.get(Product, product_id) is None:
+                db.add(Product(product_id=product_id, name=name, category=category, active=True))
+        db.flush()
+        for (store_id, product_id), (_, quantity, reorder_point) in latest_by_balance.items():
+            if db.get(InventoryBalance, (store_id, product_id)) is None:
+                db.add(InventoryBalance(store_id=store_id, product_id=product_id, quantity=quantity, reorder_point=reorder_point))
         for row in inventory.to_dict("records"):
             db.merge(InventoryRecord(
                 inventory_record_id=str(row["inventory_record_id"]),

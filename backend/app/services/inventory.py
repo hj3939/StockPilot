@@ -1,6 +1,6 @@
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
-from app.db.models import InventoryRecord, Store, Supplier
+from app.db.models import InventoryBalance, InventoryRecord, Product, Store, Supplier
 
 
 def latest_rows(db: Session):
@@ -79,6 +79,24 @@ def dashboard_summary(db: Session) -> dict:
     high_risk = sum(r.stockout_risk == "Yes" for r in records)
     low = sum(r.current_stock < r.reorder_point_units for r in records)
     critical = sum(r.stock_status == "Critical" for r in records)
+    balances = db.query(InventoryBalance, Store.name).join(Store, Store.store_id == InventoryBalance.store_id).all()
+    low_balances = [
+        (balance, store_name)
+        for balance, store_name in balances
+        if balance.reorder_point is not None and balance.quantity < balance.reorder_point
+    ]
+    low_by_store = {}
+    for balance, store_name in low_balances:
+        store_data = low_by_store.setdefault(balance.store_id, {
+            "store_id": balance.store_id,
+            "store_name": store_name,
+            "below_reorder_count": 0,
+            "reorder_units": 0.0,
+        })
+        store_data["below_reorder_count"] += 1
+        store_data["reorder_units"] += float(balance.reorder_point - balance.quantity)
+    units_on_hand = sum(float(balance.quantity) for balance, _ in balances)
+    reorder_units = sum(float(balance.reorder_point - balance.quantity) for balance, _ in low_balances)
     return {
         "total_records": total,
         "high_risk_count": high_risk,
@@ -93,6 +111,14 @@ def dashboard_summary(db: Session) -> dict:
         ],
         "replenishment": {"low_stock": low, "recommended_units": sum(r.recommended_reorder_qty for r in records)},
         "snapshot_basis": "latest per product and store",
+        "operational": {
+            "active_products": db.query(Product).filter(Product.active.is_(True)).count(),
+            "units_on_hand": units_on_hand,
+            "below_reorder_count": len(low_balances),
+            "stores_below_reorder_count": len(low_by_store),
+            "reorder_units": reorder_units,
+            "store_stock": sorted(low_by_store.values(), key=lambda item: (-item["below_reorder_count"], item["store_name"])),
+        },
     }
 
 

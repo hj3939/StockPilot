@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import HeroBackdrop from "../components/HeroBackdrop";
 
 export default function Home({ signedIn }: { signedIn: boolean }) {
   return (
     <section className="hero hero-home">
+      <HeroBackdrop />
       <div className="hero-copy">
       <p className="eyebrow">Synthetic inventory decision support</p>
       <h1>StockPilot</h1>

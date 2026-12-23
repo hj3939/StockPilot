@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from pgvector.sqlalchemy import Vector
 
@@ -27,6 +27,36 @@ class Supplier(Base):
     contract_status: Mapped[str] = mapped_column(String(64), nullable=False)
     reference_reliability_score: Mapped[float] = mapped_column(Float, nullable=False)
     inventory: Mapped[list["InventoryRecord"]] = relationship(back_populates="supplier")
+
+
+class Product(Base):
+    __tablename__ = "products"
+    product_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    category: Mapped[str] = mapped_column(String(128), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+
+class InventoryBalance(Base):
+    __tablename__ = "inventory_balances"
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.store_id"), primary_key=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), primary_key=True)
+    quantity: Mapped[float] = mapped_column(Numeric(14, 3), nullable=False, default=0)
+    reorder_point: Mapped[float | None] = mapped_column(Numeric(14, 3), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+
+class StockTransfer(Base):
+    __tablename__ = "stock_transfers"
+    transfer_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    product_id: Mapped[str] = mapped_column(ForeignKey("products.product_id"), nullable=False, index=True)
+    from_store_id: Mapped[str] = mapped_column(ForeignKey("stores.store_id"), nullable=False, index=True)
+    to_store_id: Mapped[str] = mapped_column(ForeignKey("stores.store_id"), nullable=False, index=True)
+    quantity: Mapped[float] = mapped_column(Numeric(14, 3), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False, index=True)
 
 
 class InventoryRecord(Base):

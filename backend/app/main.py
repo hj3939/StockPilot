@@ -4,6 +4,7 @@ from sqlalchemy import text
 from app.api.routes.auth import router as auth_router
 from app.api.routes.inventory import router as inventory_router
 from app.api.routes.assistant import router as assistant_router
+from app.api.routes.operations import router as operations_router
 from app.core.settings import settings
 from app.db.session import engine
 
@@ -17,8 +18,9 @@ app.add_middleware(
     allow_headers=["Content-Type", "X-CSRF-Token"],
 )
 app.include_router(auth_router)
-app.include_router(inventory_router)
 app.include_router(assistant_router)
+app.include_router(operations_router)
+app.include_router(inventory_router)
 
 
 @app.get("/health/live")
