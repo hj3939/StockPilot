@@ -10,8 +10,8 @@ Required:
 - `DATABASE_URL`
 - `FRONTEND_ORIGIN`
 - `MCP_SERVICE_TOKEN`
-- `OPENROUTER_API_KEY` for chat
-- `OPENROUTER_MODEL=openrouter/free` for the free-tier route
+- `GROQ_API_KEY` for chat
+- `GROQ_MODEL=llama-3.3-70b-versatile`
 
 ## Deployment sequence
 
@@ -21,6 +21,10 @@ Required:
 4. Start the backend and web containers.
 5. Add the `chat` profile only when needed.
 6. Run the embedding job after ingestion.
+
+## Assistant prompt
+
+The assistant's system prompt is maintained in [assistant.yml](../backend/app/prompts/assistant.yml). It controls response style and tool-use guidance; tool definitions and response data remain in the backend code. Rebuild or restart the backend after editing the prompt.
 
 ## Authentication
 

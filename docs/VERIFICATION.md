@@ -29,6 +29,6 @@ Docker is not installed in this execution environment, and no PostgreSQL/`psql` 
 
 1. Copy `.env.example` to `.env`.
 2. Set a real PostgreSQL password and `MCP_SERVICE_TOKEN`.
-3. Optionally set `OPENROUTER_API_KEY`.
+3. Optionally set `GROQ_API_KEY`.
 4. Start Docker and run migrations/import.
 5. Create the first user with the CLI.

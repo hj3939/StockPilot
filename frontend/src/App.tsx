@@ -42,10 +42,10 @@ export default function App() {
     {signedIn && !publicPage && <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
       <Link className="brand" to="/dashboard"><span className="brand-mark">S</span><span>StockPilot</span></Link>
       <p className="nav-caption">Workspace</p><nav aria-label="Main navigation">{links.map(([to, title]) => <Link key={to} className={location.pathname.startsWith(to) ? "nav-link active" : "nav-link"} to={to} onClick={() => setMenuOpen(false)}><span className="nav-glyph" aria-hidden="true">{title === "Dashboard" ? "◫" : title === "Inventory" ? "▤" : title === "Stores" ? "⌂" : title === "Suppliers" ? "⇄" : "✳"}</span>{title}</Link>)}</nav>
-      <div className="sidebar-foot"><span className="status-dot" />Demo inventory</div>
+      <div className="sidebar-tools"><div className="sidebar-foot"><span className="status-dot" />Demo inventory</div><ThemeControl /><button className="signout-button" onClick={async () => { await api.logout().catch(() => undefined); setSignedIn(false); window.location.assign("/"); }}>Sign out</button></div>
     </aside>}
     <div className="main-column">
-      <header className="topbar">{signedIn && !publicPage && <button className="menu-toggle" aria-label="Open navigation" onClick={() => setMenuOpen(!menuOpen)}>☰</button>}<div className="top-title">{titles[location.pathname] || (location.pathname.startsWith("/inventory/") ? "Record details" : "StockPilot")}</div><div className="top-actions"><ThemeControl />{signedIn && !publicPage && <button className="user-button" onClick={async () => { await api.logout().catch(() => undefined); setSignedIn(false); window.location.assign("/"); }}>Sign out</button>}</div></header>
+      <header className="topbar">{signedIn && !publicPage && <button className="menu-toggle" aria-label="Open navigation" onClick={() => setMenuOpen(!menuOpen)}>☰</button>}<div className="top-title">{titles[location.pathname] || (location.pathname.startsWith("/inventory/") ? "Record details" : "StockPilot")}</div><div className="top-actions">{(!signedIn || publicPage) && <ThemeControl />}</div></header>
       <main className={location.pathname === "/chat" ? "content content-chat" : "content"}><Routes>
         <Route path="/" element={<Home signedIn={signedIn} />} /><Route path="/login" element={<Login onSignedIn={() => setSignedIn(true)} />} />
         <Route path="/dashboard" element={<Dashboard />} /><Route path="/inventory" element={<Inventory />} /><Route path="/inventory/:recordId" element={<RecordDetail />} />
