@@ -8,9 +8,10 @@ ENV PYTHONPATH=/app/backend
 
 FROM base AS backend
 EXPOSE 8000
-CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
 
 FROM base AS jobs
+COPY data_csv /app/data_csv
 CMD ["uv", "run", "--no-sync", "python", "-m", "app.cli"]
 
 FROM base AS mcp

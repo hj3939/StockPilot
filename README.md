@@ -58,3 +58,7 @@ npm run dev
 - Migration: `alembic upgrade head`
 - Health: `/health/live` and `/health/ready`
 - No Redis or separate vector database is used.
+
+## Cloud test deployment
+
+The GCP Terraform configuration provisions Cloud SQL, Artifact Registry, Cloud Run, and a one-off import job. Cloud Build builds the images remotely, so Docker is not required on the developer machine. See [docs/CLOUD_DEPLOYMENT_NEXT_STEPS.md](./docs/CLOUD_DEPLOYMENT_NEXT_STEPS.md) before provisioning: Cloud SQL is billable and remains billable until destroyed.
