@@ -126,7 +126,7 @@ The password must be at least 12 characters.
 In the backend terminal:
 
 ```powershell
-python -m uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python -m uv run uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port 8000
 ```
 
 Check the health endpoints in another PowerShell terminal:

@@ -9,6 +9,7 @@ export default function Home({ signedIn }: { signedIn: boolean }) {
       <Link className="button" to={signedIn ? "/dashboard" : "/login"}>
         {signedIn ? "Open dashboard" : "Sign in"}
       </Link>
+      <p className="demo-note">This app uses a static synthetic inventory demo.</p>
     </section>
   );
 }
