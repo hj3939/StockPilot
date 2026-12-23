@@ -22,6 +22,8 @@ StockPilot is a synthetic inventory decision-support application built from the 
 Monitoring runs without the chat profile. Set `GROQ_API_KEY` in `.env` for live assistant responses, then enable chat with:
 `docker compose --profile chat up --build backend mcp web`
 
+The built-in assistant calls the MCP service for inventory tools. `search_inventory` uses pgvector semantic search after embeddings have been generated; until then it falls back to bounded SQL text search. Refresh embeddings after each data import using the command below.
+
 Run embeddings after ingestion:
 `docker compose --profile chat run --rm mcp uv run --no-sync python -m app.ingestion.embed`
 

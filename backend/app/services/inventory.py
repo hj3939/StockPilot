@@ -1,4 +1,4 @@
-from sqlalchemy import case, func, select
+from sqlalchemy import case, cast, Float, func, select
 from sqlalchemy.orm import Session
 from app.db.models import InventoryBalance, InventoryRecord, Product, Store, Supplier
 
@@ -119,6 +119,67 @@ def dashboard_summary(db: Session) -> dict:
             "reorder_units": reorder_units,
             "store_stock": sorted(low_by_store.values(), key=lambda item: (-item["below_reorder_count"], item["store_name"])),
         },
+    }
+
+
+def grouped_inventory_summary(db: Session, group_by: str, sort_by: str = "below_reorder_percentage", sort_direction: str = "asc", limit: int = 20) -> dict:
+    """Aggregate latest inventory snapshots by a supported business dimension."""
+    dimensions = {
+        "city": (Store.city, None),
+        "store": (Store.name, Store.store_id),
+        "category": (InventoryRecord.category, None),
+        "supplier": (InventoryRecord.supplier_name, InventoryRecord.supplier_id),
+    }
+    if group_by not in dimensions:
+        raise ValueError(f"Unsupported grouping dimension: {group_by}")
+
+    name_column, id_column = dimensions[group_by]
+    total_records = func.count(InventoryRecord.inventory_record_id)
+    below_reorder = func.sum(case((InventoryRecord.current_stock < InventoryRecord.reorder_point_units, 1), else_=0))
+    stock_units = func.sum(InventoryRecord.current_stock)
+    demand_units = func.sum(InventoryRecord.daily_demand)
+    reorder_units = func.sum(InventoryRecord.reorder_point_units)
+    metrics = {
+        "record_count": total_records,
+        "stock_units": stock_units,
+        "daily_demand_units": demand_units,
+        "average_daily_demand": func.avg(InventoryRecord.daily_demand),
+        "below_reorder_count": below_reorder,
+        "below_reorder_percentage": 100.0 * below_reorder / func.nullif(total_records, 0),
+        "stock_to_reorder_percentage": 100.0 * stock_units / func.nullif(reorder_units, 0),
+        "days_of_cover": cast(stock_units, Float) / func.nullif(demand_units, 0),
+    }
+    if sort_by not in metrics:
+        sort_by = "below_reorder_percentage"
+
+    query = latest_rows(db).join(Store, Store.store_id == InventoryRecord.store_id)
+    selected = [name_column.label("group_name"), *[expression.label(key) for key, expression in metrics.items()]]
+    if id_column is not None:
+        selected.append(id_column.label("group_id"))
+    sort_expression = metrics[sort_by].desc() if sort_direction.lower() == "desc" else metrics[sort_by].asc()
+    rows = query.with_entities(*selected).group_by(name_column, *([id_column] if id_column is not None else [])).order_by(sort_expression, name_column.asc()).limit(max(1, min(limit, 20)) + 1).all()
+    max_rows = max(1, min(limit, 20))
+    results = []
+    for row in rows[:max_rows]:
+        entry = {"group_name": row.group_name}
+        if id_column is not None:
+            entry["group_id"] = row.group_id
+        for key in metrics:
+            value = getattr(row, key)
+            entry[key] = round(float(value), 2) if value is not None else None
+        results.append(entry)
+    return {
+        "group_by": group_by,
+        "sorted_by": sort_by,
+        "sort_direction": "desc" if sort_direction.lower() == "desc" else "asc",
+        "definition": {
+            "below_reorder": "current_stock < reorder_point_units",
+            "stock_to_reorder_percentage": "sum(current_stock) / sum(reorder_point_units) * 100",
+            "days_of_cover": "sum(current_stock) / sum(daily_demand)",
+            "basis": "latest record per product and store",
+        },
+        "rows": results,
+        "truncated": len(rows) > max_rows,
     }
 
 
