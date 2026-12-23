@@ -94,11 +94,11 @@ Edit `backend\.env` and set at least:
 DATABASE_URL=postgresql+psycopg://stockpilot:local-dev-password@localhost:5432/stockpilot
 FRONTEND_ORIGIN=http://localhost:5173
 COOKIE_SECURE=false
-OPENROUTER_API_KEY=
-OPENROUTER_MODEL=openrouter/free
+GROQ_API_KEY=
+GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
-Leave `OPENROUTER_API_KEY` blank if you only want to test the monitoring pages. For live assistant answers, add your OpenRouter key locally; do not commit the `.env` file.
+Leave `GROQ_API_KEY` blank if you only want to test the monitoring pages. For live assistant answers, create a key at [Groq Console](https://console.groq.com/keys) and add it locally; do not commit the `.env` file.
 
 ## 4. Install backend dependencies and initialize the database
 
@@ -126,7 +126,7 @@ The password must be at least 12 characters.
 In the backend terminal:
 
 ```powershell
-python -m uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python -m uv run uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port 8000
 ```
 
 Check the health endpoints in another PowerShell terminal:
@@ -196,7 +196,7 @@ The expected response status is `401`.
 
 ## Optional: embeddings and MCP
 
-The monitoring app and the assistant API do not require the separate MCP process. The assistant API uses the backend's shared query services directly and returns a configuration message if no OpenRouter key is set.
+The monitoring app and the assistant API do not require the separate MCP process. The assistant API uses the backend's shared query services directly and returns a configuration message if no Groq key is set.
 
 If you want to exercise the embedding job, install the optional chat dependencies from `backend` and run the job after the database migration and CSV import:
 

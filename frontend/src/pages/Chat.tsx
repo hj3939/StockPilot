@@ -1,31 +1,25 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
-
+import { api, InventoryRecord } from "../api";
+import CoverBar from "../components/CoverBar";
+type Answer={question:string;answer?:string;retrieval_mode?:string;assumptions?:string[];truncated?:boolean;sources?:{inventory_record_id:string}[];error?:string;failed?:boolean};
+const suggestions=["Which products need urgent replenishment?","Which store has the most stockout-risk records?","Show records with fewer than 50 units.","Summarize current inventory risk."];
 export default function Chat() {
-  const [question, setQuestion] = useState("");
-  const [messages, setMessages] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!question.trim()) return;
-    setLoading(true);
-    try {
-      const response = await api.ask(question);
-      setMessages((old) => [...old, { question, ...response }]);
-      setQuestion("");
-    } catch (e) {
-      setMessages((old) => [...old, { question, error: e instanceof Error ? e.message : "Assistant unavailable" }]);
-    } finally {
-      setLoading(false);
-    }
+  const [question,setQuestion]=useState("");const [messages,setMessages]=useState<Answer[]>([]);const [waiting,setWaiting]=useState(false);const [sources,setSources]=useState<InventoryRecord[]>([]);const [selected,setSelected]=useState<number|null>(null);const [expanded,setExpanded]=useState<number|null>(null);const [jump,setJump]=useState(false);const [drawer,setDrawer]=useState(false);
+  const list=useRef<HTMLDivElement>(null);const input=useRef<HTMLTextAreaElement>(null);const nearBottom=useRef(true);const abort=useRef<AbortController|null>(null);
+  useEffect(()=>{const node=list.current;if(!node)return;const onScroll=()=>{nearBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<100;if(nearBottom.current)setJump(false);};node.addEventListener("scroll",onScroll);return()=>node.removeEventListener("scroll",onScroll);},[]);
+  useEffect(()=>{if(nearBottom.current&&list.current){list.current.scrollTop=list.current.scrollHeight;setJump(false);}else if(messages.length)setJump(true);},[messages,waiting]);
+  async function send(text=question,index?:number){const value=text.trim();if(!value||waiting)return;setQuestion("");if(input.current)input.current.style.height="46px";const entry:Answer={question:value};const messageIndex=index??messages.length;setMessages(old=>index===undefined?[...old,entry]:old.map((m,i)=>i===index?{question:value}:m));setWaiting(true);setSelected(messageIndex);setSources([]);abort.current=new AbortController();
+    try{const result=await api.ask(value,abort.current.signal) as Omit<Answer,"question">;const next:Answer={question:value,...result,sources:(result.sources||[]).slice(0,5)};setMessages(old=>old.map((m,i)=>i===messageIndex?next:m));const ids=(next.sources||[]).map((x:{inventory_record_id:string})=>x.inventory_record_id);const found=await Promise.all(ids.map((id:string)=>api.record(id).catch(()=>null)));setSources(found.filter((x:InventoryRecord|null):x is InventoryRecord=>!!x));}
+    catch(e){if((e as Error).name!=="AbortError")setMessages(old=>old.map((m,i)=>i===messageIndex?{question:value,error:"Assistant is unavailable right now. Your question is still here.",failed:true}:m));}
+    finally{setWaiting(false);abort.current=null;}
   }
-  return (
-    <section>
-      <h1>Inventory assistant</h1>
-      <div className="suggestions">{["Which products have the highest replenishment priority?", "How many records are marked stockout risk Yes?", "Show low-stock items"].map((q) => <button key={q} onClick={() => setQuestion(q)}>{q}</button>)}</div>
-      <form className="chat-form" onSubmit={submit}><input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about inventory" /><button disabled={loading}>{loading ? "Thinking..." : "Ask"}</button></form>
-      <div className="chat">{messages.map((m, i) => <article key={i}><strong>You:</strong> {m.question}{m.error ? <p className="error">{m.error}</p> : <><p>{m.answer}</p><small>Retrieval: {m.retrieval_mode || "none"} · {m.assumptions || "Latest-snapshot basis"}</small>{m.sources?.map((s: any) => <p key={s.inventory_record_id}><Link to={`/inventory/${s.inventory_record_id}`}>Record {s.inventory_record_id}</Link></p>)}</>}</article>)}</div>
-    </section>
-  );
+  function submit(e:FormEvent){e.preventDefault();void send();}function keyDown(e:KeyboardEvent<HTMLTextAreaElement>){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void send();}}
+  const active=selected===null?null:messages[selected];
+  return <section className="chat-layout"><div className="conversation"><div className="messages" ref={list} aria-live="polite">
+    {messages.length===0?<div className="empty-chat"><h1>Ask your inventory</h1><p className="muted">Ask questions about the current inventory. Conversation is not saved and clears when you reload.</p><div className="suggestions">{suggestions.map(q=><button key={q} onClick={()=>void send(q)}>{q}</button>)}</div></div>:messages.map((message,i)=><div className="message-group" key={`${i}-${message.question}`}><div className="message message-user"><strong>You</strong><p>{message.question}</p></div>{message.failed?<div className="message"><p className="error" role="alert">{message.error}</p><button className="inline-button" onClick={()=>void send(message.question,i)}>Try again</button></div>:message.answer?<div className="message"><strong>Assistant</strong><p className="answer-text">{message.answer}</p><div className="message-tools"><button className="clear-button" onClick={()=>{setSelected(i);setSources([]);void Promise.all((message.sources||[]).slice(0,5).map(s=>api.record(s.inventory_record_id).catch(()=>null))).then(rows=>setSources(rows.filter((x):x is InventoryRecord=>!!x)));}}>Sources ({message.sources?.length||0})</button><button className="clear-button" onClick={()=>setExpanded(expanded===i?null:i)}>{expanded===i?"Hide":"How this was found"}</button><button className="clear-button" onClick={()=>void navigator.clipboard?.writeText(message.answer||"")}>Copy answer</button></div>{expanded===i&&<div className="message-meta">Retrieval: {message.retrieval_mode||"none"}. {(message.assumptions||[]).join(" · ")}{message.truncated?" · Source list was truncated.":""}</div>}</div>:null}</div>)}
+    {waiting&&<div className="message" role="status">Searching inventory… <button className="clear-button" onClick={()=>abort.current?.abort()}>Cancel</button></div>}</div>
+    {jump&&<button className="jump-latest" onClick={()=>{if(list.current)list.current.scrollTop=list.current.scrollHeight;setJump(false);}}>Jump to latest</button>}
+    <div className="chat-compose"><form onSubmit={submit}><textarea ref={input} rows={1} value={question} maxLength={1000} disabled={waiting} placeholder="Ask about inventory…" aria-label="Ask about inventory" onChange={e=>{setQuestion(e.target.value);e.target.style.height="46px";e.target.style.height=`${Math.min(e.target.scrollHeight,140)}px`;}} onKeyDown={keyDown}/><button className="primary" disabled={waiting||!question.trim()}>Send</button></form><button className="new-chat" disabled={waiting} onClick={()=>{setMessages([]);setSources([]);setSelected(null);setQuestion("");}}>New chat</button></div>
+  </div><aside className="sources-panel"><h2>Sources</h2>{!active?<p className="muted">Select an answer to inspect its supporting records.</p>:sources.length===0?<p className="muted">No source records were returned for this answer.</p>:sources.map(row=><article className="source-card" key={row.inventory_record_id}><Link to={`/inventory/${row.inventory_record_id}`}>{row.product_name}</Link><p className="muted">{row.store_name||row.store_id} · {row.current_stock} units · {row.stockout_risk=== "Yes"?"High risk":row.stockout_risk}</p><CoverBar cover={row.days_of_stock_cover} leadTime={row.lead_time_days} demand={row.daily_demand}/></article>)}</aside><button className="mobile-sources" onClick={()=>setDrawer(!drawer)}>Sources {active?.sources?.length?`(${active.sources.length})`:""}</button>{drawer&&<div className="source-drawer"><button className="clear-button" onClick={()=>setDrawer(false)}>Close sources</button>{sources.map(row=><article className="source-card" key={row.inventory_record_id}><Link to={`/inventory/${row.inventory_record_id}`}>{row.product_name}</Link><p>{row.store_name||row.store_id}</p><CoverBar cover={row.days_of_stock_cover} leadTime={row.lead_time_days} demand={row.daily_demand}/></article>)}</div>}</section>;
 }

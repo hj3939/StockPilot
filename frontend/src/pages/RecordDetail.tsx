@@ -1,34 +1,17 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { api } from "../api";
-
+import { Link, useParams } from "react-router-dom";
+import { api, InventoryRecord } from "../api";
+import CoverBar from "../components/CoverBar";
+type Detail=InventoryRecord&{formula?:Record<string,string>;history?:InventoryRecord[]};
 export default function RecordDetail() {
-  const { recordId } = useParams();
-  const [record, setRecord] = useState<any>(null);
-  const [error, setError] = useState("");
-  useEffect(() => { if (recordId) api.record(recordId).then(setRecord).catch((e) => setError(e.message)); }, [recordId]);
-  if (error) return <div className="error">Unable to load record: {error}</div>;
-  if (!record) return <div className="loading">Loading record...</div>;
-  return (
-    <section>
-      <h1>{record.product_name}</h1>
-      <p className="badge">Synthetic demo record</p>
-      <dl className="details">
-        <div><dt>Record ID</dt><dd>{record.inventory_record_id}</dd></div>
-        <div><dt>Store</dt><dd>{record.store_name || record.store_id}</dd></div>
-        <div><dt>Supplier</dt><dd>{record.supplier_name}</dd></div>
-        <div><dt>Current stock</dt><dd>{record.current_stock}</dd></div>
-        <div><dt>Daily demand</dt><dd>{record.daily_demand}</dd></div>
-        <div><dt>Lead time</dt><dd>{record.lead_time_days} days</dd></div>
-        <div><dt>Reorder point</dt><dd>{record.reorder_point_units}</dd></div>
-        <div><dt>Supplied stockout risk</dt><dd>{record.stockout_risk}</dd></div>
-        <div><dt>Synthetic priority</dt><dd>{record.replenishment_priority}</dd></div>
-        <div><dt>Recommended reorder quantity</dt><dd>{record.recommended_reorder_qty} units</dd></div>
-      </dl>
-      <h2>Formula basis</h2>
-      <pre>{JSON.stringify(record.formula, null, 2)}</pre>
-      <h2>History</h2>
-      {record.history?.length <= 1 ? <p>No earlier snapshots are present in the supplied file.</p> : <p>{record.history.length} snapshots</p>}
-    </section>
-  );
+  const {recordId}=useParams();const [record,setRecord]=useState<Detail|null>(null);const [error,setError]=useState("");
+  const load=()=>{if(!recordId)return;setError("");api.record(recordId).then(setRecord).catch(e=>setError(e instanceof Error?e.message:"Unable to load record"));};useEffect(load,[recordId]);
+  if(error)return <div className="state"><div><h2>{error.includes("404")?"Record not found":"Record could not be loaded"}</h2><p className="muted">{error.includes("404")?"This inventory record may have been removed.":error}</p>{!error.includes("404")&&<button className="primary" onClick={load}>Try again</button>}<p><Link to="/inventory">Back to inventory</Link></p></div></div>;
+  if(!record)return <div className="state"><span className="spinner"/> Loading record…</div>;
+  const figures:[string,string][]=[["Current stock",`${record.current_stock} units`],["Daily demand",`${record.daily_demand} units/day`],["Lead time",`${record.lead_time_days} days`],["Supplier",record.supplier_name],["Stockout risk",record.stockout_risk],["Stock status",record.stock_status],["Replenishment priority",record.replenishment_priority],["Safety stock",`${record.safety_stock_units} units`],["Reorder point",`${record.reorder_point_units} units`],["Suggested reorder",`${record.recommended_reorder_qty} units`]];
+  return <section><p><Link to="/inventory">← Inventory</Link></p><div className="page-heading"><div><h1>{record.product_name}</h1><p>{record.store_name||record.store_id} · {record.category} · Record date {record.record_date}</p></div><span className={`badge ${record.stockout_risk==="Yes"?"badge-risk":"badge-ok"}`}>{record.stockout_risk==="Yes"?"● High stockout risk":"✓ No stockout risk"}</span></div>
+    <div className="panel record-cover"><h2>Stock cover estimate</h2><CoverBar cover={record.days_of_stock_cover} leadTime={record.lead_time_days} demand={record.daily_demand}/><p className="muted">This estimate compares current cover with supplier lead time. It does not replace the supplied risk or priority labels.</p></div>
+    <h2>Current figures</h2><dl className="details">{figures.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <h2>Reorder calculation</h2><p className="muted">Synthetic estimate · based on the inputs below</p><div className="formula-box"><p>Reorder point = daily demand × lead time + safety stock</p><p>{record.daily_demand} × {record.lead_time_days} + {record.safety_stock_units} = {record.reorder_point_units} units</p><p>Suggested reorder = max(reorder point − current stock, 0) = {record.recommended_reorder_qty} units</p></div>
+    <h2 style={{marginTop:24}}>History by date</h2>{(record.history||[]).length<2?<p className="muted">No earlier snapshots for this product and store are present in the supplied file.</p>:<div className="table-wrap"><table><thead><tr><th>Date</th><th className="numeric">Stock</th><th>Risk</th><th>Status</th><th>Priority</th></tr></thead><tbody>{record.history?.map(row=><tr key={`${row.inventory_record_id}-${row.record_date}`}><td>{row.record_date}</td><td className="numeric">{row.current_stock}</td><td>{row.stockout_risk}</td><td>{row.stock_status}</td><td>{row.replenishment_priority}</td></tr>)}</tbody></table></div>}</section>;
 }

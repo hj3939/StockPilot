@@ -1,12 +1,12 @@
 # StockPilot
 
-StockPilot is a synthetic inventory decision-support application built from the supplied CSV data. It includes a monitoring dashboard and an optional MCP/OpenRouter chat assistant.
+StockPilot is a synthetic inventory decision-support application built from the supplied CSV data. It includes a monitoring dashboard and an optional MCP/Groq chat assistant.
 
 ## Prerequisites
 
 - Docker Desktop or Docker Engine
 - Docker Compose
-- An OpenRouter API key only for chat
+- A Groq API key only for chat
 
 ## Quick start
 
@@ -19,7 +19,7 @@ StockPilot is a synthetic inventory decision-support application built from the 
 5. Create an administrator account:
    `docker compose run --rm jobs uv run --no-sync python -m app.cli create-user --email admin@example.com --password 'replace-with-12-char-password'`
 
-Monitoring runs without the chat profile. Enable chat with:
+Monitoring runs without the chat profile. Set `GROQ_API_KEY` in `.env` for live assistant responses, then enable chat with:
 `docker compose --profile chat up --build backend mcp web`
 
 Run embeddings after ingestion:
@@ -40,7 +40,7 @@ Backend:
 ```bash
 cd backend
 python -m uv sync --group dev --group chat
-python -m uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python -m uv run uvicorn app.main:app --reload --reload-dir app --host 0.0.0.0 --port 8000
 ```
 
 Frontend:
