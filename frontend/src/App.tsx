@@ -53,6 +53,8 @@ export default function App() {
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
   const [userEmail, setUserEmail] = React.useState("");
+  const [logoutError, setLogoutError] = React.useState("");
+  const [loggingOut, setLoggingOut] = React.useState(false);
   const userMenuRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),4000);api.me(controller.signal).then((user: { email: string }) => { setUserEmail(user.email); setSignedIn(true); }).catch(() => setSignedIn(false)).finally(() => {window.clearTimeout(timeout);setLoading(false);});return()=>{window.clearTimeout(timeout);controller.abort();}; }, []);
   React.useEffect(() => {
@@ -70,6 +72,21 @@ export default function App() {
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [userMenuOpen]);
+  async function signOut() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await api.logout();
+      setUserMenuOpen(false);
+      setSignedIn(false);
+      setUserEmail("");
+      window.location.replace("/");
+    } catch (error) {
+      setLogoutError(error instanceof Error ? error.message : "Could not sign out. Please try again.");
+      setLoggingOut(false);
+    }
+  }
   const titles: Record<string, string> = { "/dashboard": "Dashboard", "/products": "Products", "/inventory": "Inventory", "/transfers": "Stock transfers", "/stores": "Stores", "/suppliers": "Suppliers", "/chat": "Assistant" };
   const publicPage = location.pathname === "/" || location.pathname === "/login";
   if (loading && !publicPage) return <div className="page-loading"><span className="spinner" /> Checking session…</div>;
@@ -81,7 +98,7 @@ export default function App() {
       <div className="sidebar-foot"><span className="status-dot" />Demo inventory</div>
     </aside>}
     <div className="main-column">
-      <header className="topbar">{signedIn && !publicPage && <button className="menu-toggle" aria-label="Open navigation" onClick={() => setMenuOpen(!menuOpen)}>☰</button>}<div className="top-title">{titles[location.pathname] || (location.pathname.startsWith("/inventory/") ? "Record details" : "StockPilot")}</div><div className="top-actions"><ThemeControl />{signedIn && !publicPage && <div className="user-menu" ref={userMenuRef}><button type="button" className="user-button user-details" aria-haspopup="menu" aria-expanded={userMenuOpen} aria-label={`Account: ${userEmail}`} onClick={() => setUserMenuOpen((open) => !open)}><span className="user-avatar" aria-hidden="true">{userEmail.slice(0, 1).toUpperCase()}</span><span className="user-copy"><strong>{userEmail}</strong><small>Account</small></span><svg className="user-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 7 5 5 5-5" /></svg></button>{userMenuOpen && <div className="user-dropdown" role="menu"><div className="user-dropdown-email">{userEmail}</div><button type="button" className="signout-button" role="menuitem" onClick={async () => { await api.logout().catch(() => undefined); setUserMenuOpen(false); setSignedIn(false); setUserEmail(""); window.location.assign("/"); }}>Sign out</button></div>}</div>}</div></header>
+      <header className="topbar">{signedIn && !publicPage && <button className="menu-toggle" aria-label="Open navigation" onClick={() => setMenuOpen(!menuOpen)}>☰</button>}<div className="top-title">{titles[location.pathname] || (location.pathname.startsWith("/inventory/") ? "Record details" : "StockPilot")}</div><div className="top-actions"><ThemeControl />{signedIn && !publicPage && <div className="user-menu" ref={userMenuRef}><button type="button" className="user-button user-details" aria-haspopup="menu" aria-expanded={userMenuOpen} aria-label={`Account: ${userEmail}`} onClick={() => { setLogoutError(""); setUserMenuOpen((open) => !open); }}><span className="user-avatar" aria-hidden="true">{userEmail.slice(0, 1).toUpperCase()}</span><span className="user-copy"><strong>{userEmail}</strong><small>Account</small></span><svg className="user-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 7 5 5 5-5" /></svg></button>{userMenuOpen && <div className="user-dropdown" role="menu"><div className="user-dropdown-email">{userEmail}</div>{logoutError && <p className="logout-error" role="alert">{logoutError}</p>}<button type="button" className="signout-button" role="menuitem" disabled={loggingOut} onClick={() => void signOut()}>{loggingOut ? "Signing out…" : "Sign out"}</button></div>}</div>}</div></header>
       <main className={location.pathname === "/chat" ? "content content-chat" : "content"}><Routes>
         <Route path="/" element={<Home signedIn={signedIn} />} /><Route path="/login" element={<Login onSignedIn={(email) => { setUserEmail(email); setSignedIn(true); }} />} />
         <Route path="/dashboard" element={<Dashboard />} /><Route path="/inventory" element={<Inventory />} /><Route path="/inventory/:recordId" element={<RecordDetail />} />
