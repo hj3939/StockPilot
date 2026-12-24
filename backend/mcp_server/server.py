@@ -1,11 +1,21 @@
 from mcp.server.fastmcp import FastMCP
 from sqlalchemy import select
+from sentence_transformers import SentenceTransformer
 from app.db.session import SessionLocal
 from app.db.models import InventoryRecord
-from app.services.inventory import paginated_inventory, dashboard_summary, inventory_detail, critical_inventory
+from app.services.inventory import paginated_inventory, dashboard_summary, inventory_detail, critical_inventory, latest_rows, record_to_dict, grouped_inventory_summary
 
 
 mcp = FastMCP("StockPilot Inventory MCP", host="0.0.0.0", port=8001, stateless_http=True)
+EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+_encoder = None
+
+
+def _get_encoder():
+    global _encoder
+    if _encoder is None:
+        _encoder = SentenceTransformer(EMBEDDING_MODEL)
+    return _encoder
 
 
 @mcp.tool()
@@ -25,22 +35,49 @@ def aggregate_inventory() -> dict:
 
 
 @mcp.tool()
-def search_inventory(query: str, limit: int = 20) -> dict:
-    """Meaning-oriented context search. Exact text fallback is bounded and filterable."""
-    limit = max(1, min(limit, 100))
+def analyze_inventory(group_by: str, sort_by: str = "below_reorder_percentage", sort_direction: str = "asc", limit: int = 20) -> dict:
+    """Compare latest stock and demand aggregates by city, store, category, or supplier.
+
+    Metrics include stock units, total and average daily demand, records below
+    reorder point, stock-to-reorder percentage, and weighted days of cover.
+    """
     with SessionLocal() as db:
-        term = f"%{query}%"
-        rows = db.query(InventoryRecord).filter(
-            InventoryRecord.assistant_context.ilike(term)
-        ).limit(limit).all()
-        return {"items": [r.inventory_record_id for r in rows], "retrieval_mode": "sql_fallback", "truncated": len(rows) == limit}
+        return grouped_inventory_summary(db, group_by, sort_by, sort_direction, limit)
 
 
 @mcp.tool()
-def get_inventory_record(inventory_record_id: str) -> dict:
-    """Get one record and its history."""
+def search_inventory(query: str, limit: int = 20, risk: str = "", status: str = "", category: str = "", store: str = "", supplier: str = "", priority: str = "") -> dict:
+    """Find semantically relevant inventory records, with optional exact filters."""
+    limit = max(1, min(limit, 100))
     with SessionLocal() as db:
-        return inventory_detail(db, inventory_record_id)
+        q = latest_rows(db)
+        if risk: q = q.filter(InventoryRecord.stockout_risk.ilike(risk))
+        if status: q = q.filter(InventoryRecord.stock_status.ilike(status))
+        if category: q = q.filter(InventoryRecord.category.ilike(f"%{category}%"))
+        if store: q = q.filter(InventoryRecord.store_id.ilike(f"%{store}%") | InventoryRecord.store.has(name=store))
+        if supplier: q = q.filter(InventoryRecord.supplier_name.ilike(f"%{supplier}%"))
+        if priority: q = q.filter(InventoryRecord.replenishment_priority.ilike(priority))
+        has_embeddings = db.query(InventoryRecord.inventory_record_id).filter(InventoryRecord.embedding.is_not(None)).first()
+        if has_embeddings:
+            vector = _get_encoder().encode(query, normalize_embeddings=True).tolist()
+            rows = q.filter(InventoryRecord.embedding.is_not(None)).order_by(InventoryRecord.embedding.cosine_distance(vector)).limit(limit + 1).all()
+            mode = "hybrid_vector_sql" if any((risk, status, category, store, supplier, priority)) else "vector"
+        else:
+            rows = q.filter(InventoryRecord.assistant_context.ilike(f"%{query}%")).limit(limit + 1).all()
+            mode = "sql_fallback"
+        return {"items": [record_to_dict(r) for r in rows[:limit]], "retrieval_mode": mode, "truncated": len(rows) > limit}
+
+
+@mcp.tool()
+def get_inventory_record(inventory_record_id: str, include_history: bool = False, history_limit: int = 5) -> dict:
+    """Get one record, with optional bounded record history."""
+    with SessionLocal() as db:
+        item = inventory_detail(db, inventory_record_id)
+        if item and not include_history:
+            item.pop("history", None)
+        elif item:
+            item["history"] = item.get("history", [])[:max(1, min(history_limit, 5))]
+        return item
 
 
 @mcp.tool()

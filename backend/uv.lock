@@ -1647,17 +1647,18 @@ dependencies = [
     { name = "argon2-cffi" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "mcp" },
     { name = "pandas" },
     { name = "pgvector" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
+    { name = "pyyaml" },
     { name = "sqlalchemy" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
 [package.dev-dependencies]
 chat = [
-    { name = "mcp" },
     { name = "sentence-transformers" },
     { name = "torch" },
 ]
@@ -1672,17 +1673,18 @@ requires-dist = [
     { name = "argon2-cffi", specifier = ">=23.1,<24" },
     { name = "fastapi", specifier = ">=0.115,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
+    { name = "mcp", specifier = ">=1.2,<2" },
     { name = "pandas", specifier = ">=2.2,<3" },
     { name = "pgvector", specifier = ">=0.3,<1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2,<4" },
     { name = "pydantic-settings", specifier = ">=2.7,<3" },
+    { name = "pyyaml", specifier = ">=6,<7" },
     { name = "sqlalchemy", specifier = ">=2.0,<3" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34,<1" },
 ]
 
 [package.metadata.requires-dev]
 chat = [
-    { name = "mcp", specifier = ">=1.2,<2" },
     { name = "sentence-transformers", specifier = ">=3.3,<4" },
     { name = "torch", specifier = ">=2.5,<3" },
 ]

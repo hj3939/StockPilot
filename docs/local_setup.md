@@ -94,11 +94,11 @@ Edit `backend\.env` and set at least:
 DATABASE_URL=postgresql+psycopg://stockpilot:local-dev-password@localhost:5432/stockpilot
 FRONTEND_ORIGIN=http://localhost:5173
 COOKIE_SECURE=false
-OPENROUTER_API_KEY=
-OPENROUTER_MODEL=openrouter/free
+GROQ_API_KEY=
+GROQ_MODEL=llama-3.3-70b-versatile
 ```
 
-Leave `OPENROUTER_API_KEY` blank if you only want to test the monitoring pages. For live assistant answers, add your OpenRouter key locally; do not commit the `.env` file.
+Leave `GROQ_API_KEY` blank if you only want to test the monitoring pages. For live assistant answers, create a key at [Groq Console](https://console.groq.com/keys) and add it locally; do not commit the `.env` file.
 
 ## 4. Install backend dependencies and initialize the database
 
@@ -126,7 +126,7 @@ The password must be at least 12 characters.
 In the backend terminal:
 
 ```powershell
-python -m uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python -m uv run uvicorn app.main:app --reload --reload-dir app --host 127.0.0.1 --port 8000
 ```
 
 Check the health endpoints in another PowerShell terminal:
@@ -179,10 +179,13 @@ There are currently no frontend test files, so the build/type-check is the front
 
 1. Visit `http://localhost:5173` and choose **Sign in**.
 2. Sign in with the account created above.
-3. Open Dashboard, Inventory, Stores, and Suppliers; confirm data loads.
-4. Open an inventory record and confirm the synthetic-data notice and snapshot/history information.
-5. Sign out is not currently exposed as a UI control; auth endpoints can be checked directly through the browser or API client.
-6. Confirm anonymous access is rejected:
+3. Open Dashboard, Products, Inventory, Stock transfers, Stores, and Suppliers; confirm data loads.
+4. Add a demo product with an opening balance and optional reorder point, then verify it appears in Products and current balances.
+5. Transfer available stock between two stores and confirm both balances and the transfer history update.
+6. Open an inventory record and confirm the synthetic-data notice and snapshot/history information.
+7. Use the floating assistant after sign-in. With `GROQ_API_KEY` blank, it reports that live assistant answers are not configured.
+8. Sign out from the account menu and confirm that opening Dashboard sends you to sign-in. After signing in again, close and reopen the browser; the browser-session cookie should require another sign-in.
+9. Confirm anonymous access is rejected:
 
 ```powershell
 try {
@@ -196,7 +199,7 @@ The expected response status is `401`.
 
 ## Optional: embeddings and MCP
 
-The monitoring app and the assistant API do not require the separate MCP process. The assistant API uses the backend's shared query services directly and returns a configuration message if no OpenRouter key is set.
+The monitoring app and the assistant API do not require the separate MCP process. The assistant API uses the backend's shared query services directly and returns a configuration message if no Groq key is set.
 
 If you want to exercise the embedding job, install the optional chat dependencies from `backend` and run the job after the database migration and CSV import:
 
