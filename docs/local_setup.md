@@ -179,10 +179,13 @@ There are currently no frontend test files, so the build/type-check is the front
 
 1. Visit `http://localhost:5173` and choose **Sign in**.
 2. Sign in with the account created above.
-3. Open Dashboard, Inventory, Stores, and Suppliers; confirm data loads.
-4. Open an inventory record and confirm the synthetic-data notice and snapshot/history information.
-5. Sign out is not currently exposed as a UI control; auth endpoints can be checked directly through the browser or API client.
-6. Confirm anonymous access is rejected:
+3. Open Dashboard, Products, Inventory, Stock transfers, Stores, and Suppliers; confirm data loads.
+4. Add a demo product with an opening balance and optional reorder point, then verify it appears in Products and current balances.
+5. Transfer available stock between two stores and confirm both balances and the transfer history update.
+6. Open an inventory record and confirm the synthetic-data notice and snapshot/history information.
+7. Use the floating assistant after sign-in. With `GROQ_API_KEY` blank, it reports that live assistant answers are not configured.
+8. Sign out from the account menu and confirm that opening Dashboard sends you to sign-in. After signing in again, close and reopen the browser; the browser-session cookie should require another sign-in.
+9. Confirm anonymous access is rejected:
 
 ```powershell
 try {
