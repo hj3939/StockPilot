@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import SearchableSelect from "../components/SearchableSelect";
 
 type Supplier = {
   supplier_id: string;
@@ -75,7 +76,7 @@ export default function Suppliers() {
     {error && <p className="error" role="alert">{error}</p>}
     <div className="page-filter-panel">
       <label className="page-filter">Search suppliers<input aria-label="Search suppliers" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, ID, email, or region" /></label>
-      <label className="page-filter">Contract status<select aria-label="Filter suppliers by contract status" value={contractFilter} onChange={event => setContractFilter(event.target.value)}><option value="">All statuses</option>{contractStatuses.map(status => <option key={status} value={status}>{status}</option>)}</select></label>
+      <label className="page-filter">Contract status<SearchableSelect aria-label="Filter suppliers by contract status" value={contractFilter} onValueChange={setContractFilter} options={[{ value: "", label: "All statuses" }, ...contractStatuses.map(status => ({ value: status, label: status }))]} /></label>
       <span className="filter-result-count" role="status">Showing {visibleSuppliers.length} of {data.items.length}</span>
       <button type="button" className="clear-button" disabled={!query && !contractFilter} onClick={() => { setQuery(""); setContractFilter(""); }}>Clear filters</button>
     </div>

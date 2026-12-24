@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
+import SearchableSelect from "../components/SearchableSelect";
 
 type Product = { product_id: string; name: string; category: string; total_quantity: number };
 type Store = { store_id: string; name: string };
@@ -81,7 +82,7 @@ export default function Transfers() {
       <div className="filter-section-heading"><h2>Current balances</h2><span className="muted">{visibleBalances.length} of {balances.length}</span></div>
       <div className="page-filter-panel">
         <label className="page-filter">Product<input aria-label="Search current balances by product" value={balanceProductQuery} onChange={event => setBalanceProductQuery(event.target.value)} placeholder="Product name or ID" /></label>
-        <label className="page-filter">Store<select aria-label="Filter current balances by store" value={balanceStoreId} onChange={event => setBalanceStoreId(event.target.value)}><option value="">All stores</option>{stores.map(store => <option key={store.store_id} value={store.store_id}>{store.name}</option>)}</select></label>
+        <label className="page-filter">Store<SearchableSelect aria-label="Filter current balances by store" value={balanceStoreId} onValueChange={setBalanceStoreId} options={[{ value: "", label: "All stores" }, ...stores.map(store => ({ value: store.store_id, label: store.name }))]} /></label>
         <button type="button" className="clear-button" disabled={!balanceProductQuery && !balanceStoreId} onClick={() => { setBalanceProductQuery(""); setBalanceStoreId(""); }}>Clear filters</button>
       </div>
       <div className="table-wrap"><table><thead><tr><th>Store</th><th>Product</th><th>Product ID</th><th className="numeric">Quantity</th></tr></thead><tbody>
@@ -105,9 +106,9 @@ export default function Transfers() {
           <button type="button" onClick={() => setTransferOpen(false)} aria-label="Close">×</button>
         </div>
         <form className="transfer-form" onSubmit={submit}>
-          <label>Product<select name="product_id" required defaultValue=""><option value="" disabled>Select product</option>{products.map(product => <option key={product.product_id} value={product.product_id}>{product.name} ({product.product_id})</option>)}</select></label>
-          <label>From store<select name="from_store_id" required defaultValue=""><option value="" disabled>Select source</option>{stores.map(store => <option key={store.store_id} value={store.store_id}>{store.name}</option>)}</select></label>
-          <label>To store<select name="to_store_id" required defaultValue=""><option value="" disabled>Select destination</option>{stores.map(store => <option key={store.store_id} value={store.store_id}>{store.name}</option>)}</select></label>
+          <label>Product<SearchableSelect aria-label="Select product" name="product_id" required placeholder="Select product" options={products.map(product => ({ value: product.product_id, label: `${product.name} (${product.product_id})` }))} /></label>
+          <label>From store<SearchableSelect aria-label="Select source store" name="from_store_id" required placeholder="Select source" options={stores.map(store => ({ value: store.store_id, label: store.name }))} /></label>
+          <label>To store<SearchableSelect aria-label="Select destination store" name="to_store_id" required placeholder="Select destination" options={stores.map(store => ({ value: store.store_id, label: store.name }))} /></label>
           <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required /></label>
           <label>Reason<input name="reason" maxLength={500} placeholder="Optional" /></label>
           {error && <p className="form-error" role="alert">{error}</p>}

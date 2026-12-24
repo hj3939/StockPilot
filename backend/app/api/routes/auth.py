@@ -48,7 +48,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
     user = db.scalar(select(User).where(User.email == normalize_email(payload.email), User.active.is_(True)))
     if not user or not verify_password(user.password_hash, payload.password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
-    token, expires = create_session(db, user.id)
+    token, _expires = create_session(db, user.id)
     csrf = secrets.token_urlsafe(32)
     response.set_cookie(
         settings.session_cookie_name,
@@ -56,7 +56,6 @@ def login(payload: LoginRequest, request: Request, response: Response, db: DbSes
         httponly=True,
         secure=settings.cookie_secure,
         samesite="lax",
-        expires=expires,
     )
     response.set_cookie("stockpilot_csrf", csrf, httponly=False, secure=settings.cookie_secure, samesite="lax")
     return {"id": user.id, "email": user.email}
@@ -67,8 +66,8 @@ def logout(request: Request, response: Response, db: DbSession = Depends(get_db)
     token = request.cookies.get(settings.session_cookie_name)
     if token:
         revoke_session(db, token)
-    response.delete_cookie(settings.session_cookie_name)
-    response.delete_cookie("stockpilot_csrf")
+    response.delete_cookie(settings.session_cookie_name, path="/", secure=settings.cookie_secure, samesite="lax")
+    response.delete_cookie("stockpilot_csrf", path="/", secure=settings.cookie_secure, samesite="lax", httponly=False)
     return {"logged_out": True}
 
 

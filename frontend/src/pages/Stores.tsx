@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import SearchableSelect from "../components/SearchableSelect";
 
 type Store = {
   store_id: string;
@@ -74,7 +75,7 @@ export default function Stores() {
     {error && <p className="error" role="alert">{error}</p>}
     <div className="page-filter-panel">
       <label className="page-filter">Search stores<input aria-label="Search stores" value={query} onChange={event => setQuery(event.target.value)} placeholder="Name, ID, city, or region" /></label>
-      <label className="page-filter">Status<select aria-label="Filter stores by status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="">All statuses</option>{statuses.map(status => <option key={status} value={status}>{status}</option>)}</select></label>
+      <label className="page-filter">Status<SearchableSelect aria-label="Filter stores by status" value={statusFilter} onValueChange={setStatusFilter} options={[{ value: "", label: "All statuses" }, ...statuses.map(status => ({ value: status, label: status }))]} /></label>
       <span className="filter-result-count" role="status">Showing {visibleStores.length} of {data.items.length}</span>
       <button type="button" className="clear-button" disabled={!query && !statusFilter} onClick={() => { setQuery(""); setStatusFilter(""); }}>Clear filters</button>
     </div>
